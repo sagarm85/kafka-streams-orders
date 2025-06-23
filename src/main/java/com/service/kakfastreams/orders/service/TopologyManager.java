@@ -31,7 +31,7 @@ public class TopologyManager {
 
     // In a real application, you might load from a DB, Kafka topic, or Spring Cloud Config.
     // For this example, we'll load from resources/config/
-    private static final String AGGREGATION_CONFIG_LOCATION = "classpath:config/aggregation-customer-orders-enrichment.json";
+    private static final String AGGREGATION_CONFIG_LOCATION = "classpath:config/*";
 
     @PostConstruct
     public void buildAllTopologies() {

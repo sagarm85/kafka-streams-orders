@@ -15,7 +15,20 @@
       "keyClass": "java.lang.String",
       "valueClass": "com.service.kakfastreams.orders.model.Customer"
     },
-    "valueJoinerClass": "com.service.kakfastreams.orders.streams.OrderCustomerValueJoiner"
+    "initialSourceIsStream": true,
+    "primaryKeyExtraction": {
+      "source": "VALUE",
+      "fieldName": "customerId"
+    },
+    "outputPojoClass": "com.service.kakfastreams.orders.model.EnrichedOrder",
+    "outputFieldsMapping": [
+      { "source": "LEFT", "sourceFieldName": "orderId", "outputFieldName": "orderId" },
+      { "source": "LEFT", "sourceFieldName": "productId", "outputFieldName": "productId" },
+      { "source": "LEFT", "sourceFieldName": "quantity", "outputFieldName": "quantity" },
+      { "source": "RIGHT", "sourceFieldName": "customerId", "outputFieldName": "customerId" },
+      { "source": "RIGHT", "sourceFieldName": "customerName", "outputFieldName": "customerName" },
+      { "source": "RIGHT", "sourceFieldName": "customerEmail", "outputFieldName": "customerEmail" }
+    ]
   }],
   "aggregationLogicClass": null,
   "outputTopic": {
