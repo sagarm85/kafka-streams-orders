@@ -1,0 +1,20 @@
+{
+  "id": "product-purchase-counts",
+  "description": "Counts purchases per product",
+  "processingMode": "COUNT_AGGREGATION",
+  "sourceTopic": {
+    "name": "orders",
+    "keyClass": "java.lang.String",
+    "valueClass": "com.service.kakfastreams.orders.model.Order"
+  },
+  "groupByKeyExtractorClass": "com.service.kakfastreams.orders.streams.OrderToProductKeyExtractor",
+  "groupByKeyType": "java.lang.String", // Returns product ID as the key
+  "stateStoreName": "product-counts-store",
+  "outputTopic": {
+    "enabled": true,
+    "name": "product-counts",
+    "keyClass": "java.lang.String",
+    "valueClass": "java.lang.Long",
+    "retentionMs": -1 // infinite retention
+  }
+}

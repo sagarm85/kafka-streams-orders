@@ -1,0 +1,32 @@
+// src/main/resources/config/stream-to-table-join.json
+{
+  "id": "order-customer-enrichment-unified",
+  "description": "Enriches orders (KStream) with customer details (KTable) using unified join config",
+  "processingMode": "JOIN_CHAIN",
+  "sourceTopic": {
+    "name": "orders",
+    "keyClass": "java.lang.String",
+    "valueClass": "com.yourcompany.myserviceapp.model.Order"
+  },
+  "joinOperations": [
+    {
+      "id": "initial-customer-enrichment",
+      "type": "LEFT_JOIN",
+      "initialSourceIsStream": true, // <-- CRUCIAL: Indicates the 'sourceTopic' is a KStream for this first step
+      "primaryKeyExtractorClass": "com.yourcompany.myserviceapp.streams.OrderToCustomerKeyExtractor", // To re-key the Order KStream
+      "enrichmentTopic": {
+        "name": "customers",
+        "keyClass": "java.lang.String",
+        "valueClass": "com.yourcompany.myserviceapp.model.Customer"
+      },
+      "valueJoinerClass": "com.yourcompany.myserviceapp.streams.OrderCustomerValueJoiner" // ValueJoiner<Order, Customer, EnrichedOrder>
+    }
+  ],
+  "outputTopic": {
+    "enabled": false,
+    "name": "enriched-orders-unified",
+    "keyClass": "java.lang.String",
+    "valueClass": "com.yourcompany.myserviceapp.model.EnrichedOrder",
+    "retentionMs": 604800000
+  }
+}

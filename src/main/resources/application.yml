@@ -1,0 +1,18 @@
+server:
+  port: 9090
+spring:
+  application:
+    name: orders-enrichment-service # Unique name for this specific application
+  kafka:
+    bootstrap-servers: localhost:9092
+    streams:
+      application-id: ${spring.application.name} # Unique application ID per service instance
+
+kafka-stream-app:
+  commit-interval-ms: 1000
+  cache-max-bytes-buffering: 0
+
+logging:
+  level:
+    com.traveloka.common.kafkastreams: DEBUG
+    org.apache.kafka: INFO

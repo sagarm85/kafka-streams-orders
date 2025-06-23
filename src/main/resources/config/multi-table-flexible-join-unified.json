@@ -1,0 +1,50 @@
+// src/main/resources/config/multi-table-flexible-join-unified.json
+{
+  "id": "multi-table-flexible-join-unified",
+  "description": "Joins table1, table2, table3, table4 using unified join config, keeping aggregation even if table3 is missing.",
+  "processingMode": "JOIN_CHAIN",
+  "sourceTopic": { // This will be treated as a KTable for the first join because initialSourceIsStream is false (default)
+    "name": "table1-topic",
+    "keyClass": "java.lang.String",
+    "valueClass": "com.service.kakfastreams.orders.model.Table1Value"
+  },
+  "joinOperations": [
+    {
+      "id": "join-with-table2",
+      "type": "LEFT_JOIN",
+      "enrichmentTopic": {
+        "name": "table2-topic",
+        "keyClass": "java.lang.String",
+        "valueClass": "com.service.kakfastreams.orders.model.Table2Value"
+      },
+      "valueJoinerClass": "com.yourcompany.myserviceapp.streams.Table1Table2Joiner" // ValueJoiner<Table1Value, Table2Value, IntermediateValue1>
+    },
+    {
+      "id": "join-with-table3-optional",
+      "type": "LEFT_JOIN",
+      "enrichmentTopic": {
+        "name": "table3-topic",
+        "keyClass": "java.lang.String",
+        "valueClass": "com.service.kakfastreams.orders.model.Table3Value"
+      },
+      "valueJoinerClass": "com.yourcompany.myserviceapp.streams.IntermediateValue1Table3Joiner" // ValueJoiner<IntermediateValue1, Table3Value, IntermediateValue2>
+    },
+    {
+      "id": "join-with-table4",
+      "type": "LEFT_JOIN",
+      "enrichmentTopic": {
+        "name": "table4-topic",
+        "keyClass": "java.lang.String",
+        "valueClass": "com.service.kakfastreams.orders.model.Table4Value"
+      },
+      "valueJoinerClass": "com.yourcompany.myserviceapp.streams.IntermediateValue2Table4Joiner" // ValueJoiner<IntermediateValue2, Table4Value, FinalCombinedValue>
+    }
+  ],
+  "outputTopic": {
+    "enabled": false,
+    "name": "combined-table-output-unified",
+    "keyClass": "java.lang.String",
+    "valueClass": "com.service.kakfastreams.orders.model.FinalCombinedValue",
+    "retentionMs": 604800000
+  }
+}
