@@ -7,6 +7,7 @@ buildscript {
 plugins {
     id 'java'
     id 'io.spring.dependency-management' version '1.1.5'
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
     id 'org.springframework.boot' version '3.5.0' apply false
 }
 
@@ -24,14 +25,34 @@ repositories {
 }
 
 ext {
-    kafkaVersion = '4.0.0'
+    kafkaVersion = '3.8.0'
     lombokVersion = '1.18.38'
     jacksonVersion = '2.19.0'
 }
 
+
+//jar {
+//    manifest {
+//        attributes(
+//                'Main-Class': 'com.service.kakfastreams.orders.OrderReport' // replace with your actual class
+//        )
+//    }
+//}
+
+shadowJar {
+    archiveBaseName.set('stream-app')
+    archiveClassifier.set('')
+    archiveVersion.set('')
+    manifest {
+        attributes 'Main-Class': 'com.service.kakfastreams.orders.PaymentOrderReport'
+    }
+}
+
+
 dependencies {
 //    implementation 'com.traveloka.common.kafkastreams:1.0.0-SNAPSHOT'
     implementation('com.traveloka.bei.kafkastreams.common:kafka-streams-common:1.0.0-SNAPSHOT')
+    implementation 'software.amazon.msk:aws-msk-iam-auth:2.2.0'
 
     // Spring Boot Starter for running the application
     implementation "org.springframework.boot:spring-boot-starter-web:3.5.0"
@@ -39,6 +60,9 @@ dependencies {
     // Spring Kafka and Apache Kafka Streams (often pulled transitively, but explicit is fine)
     implementation "org.springframework.kafka:spring-kafka:3.3.6"
     implementation "org.apache.kafka:kafka-streams:${kafkaVersion}"
+
+    implementation "org.springframework.kafka:spring-kafka:3.3.6"
+    implementation "org.apache.kafka:connect:${kafkaVersion}"
 
     // For POJO serialization/deserialization (explicitly for your service-specific models)
     implementation "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
@@ -51,7 +75,3 @@ dependencies {
     testImplementation "org.springframework.boot:spring-boot-starter-test:3.5.0"
 }
 
-//
-//tasks.named('test') {
-//    useJUnitPlatform()
-//}

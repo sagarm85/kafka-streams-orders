@@ -1,0 +1,72 @@
+{
+  "id": "orders-receipts-products-enrichment",
+  "description": "Enriches orders with receipts and product details using chained left joins, allowing for missing data from receipts or products.",
+  "processingMode": "JOIN_CHAIN",
+  "sourceTopic": {
+    "name": "orders-topic"
+  },
+
+  "joinOperations": [
+    {
+      "id": "join_orders_with_receipts",
+      "type": "LEFT_JOIN",
+      "initialSourceIsStream": true,
+      "primaryKeyExtraction": {
+        "source": "VALUE",
+        "fieldName": "orderId"
+      },
+      "enrichmentTopic": {
+        "name": "receipts-topic"
+      },
+      "outputFieldsMapping": [
+        {"source": "LEFT", "sourceFieldName": "orderId", "outputFieldName": "orderId"},
+        {"source": "LEFT", "sourceFieldName": "amount", "outputFieldName": "amount"},
+        {"source": "LEFT", "sourceFieldName": "customerId", "outputFieldName": "customerId"},
+        {"source": "LEFT", "sourceFieldName": "productId", "outputFieldName": "productId"},
+        {"source": "LEFT", "sourceFieldName": "orderDate", "outputFieldName": "orderDate"},
+
+        {"source": "RIGHT", "sourceFieldName": "receiptId", "outputFieldName": "receiptId"},
+        {"source": "RIGHT", "sourceFieldName": "paymentMethod", "outputFieldName": "paymentMethod"}
+      ],
+      "materialization": {
+        "storeName": "orders-receipts-joined-store",
+        "retentionMs": -1,
+        "cachingEnabled": true,
+        "loggingEnabled": true
+      }
+    },
+    {
+      "id": "join_orders_receipts_with_products",
+      "type": "LEFT_JOIN",
+      "enrichmentTopic": {
+        "name": "products-topic"
+      },
+      "outputFieldsMapping": [
+        {"source": "LEFT", "sourceFieldName": "orderId", "outputFieldName": "orderId"},
+        {"source": "LEFT", "sourceFieldName": "amount", "outputFieldName": "amount"},
+        {"source": "LEFT", "sourceFieldName": "customerId", "outputFieldName": "customerId"},
+        {"source": "LEFT", "sourceFieldName": "productId", "outputFieldName": "productId"},
+        {"source": "LEFT", "sourceFieldName": "orderDate", "outputFieldName": "orderDate"},
+        {"source": "LEFT", "sourceFieldName": "receiptId", "outputFieldName": "receiptId"},
+        {"source": "LEFT", "sourceFieldName": "paymentMethod", "outputFieldName": "paymentMethod"},
+        {"source": "RIGHT", "sourceFieldName": "productName", "outputFieldName": "productName"},
+        {"source": "RIGHT", "sourceFieldName": "price", "outputFieldName": "productPrice"},
+        {"source": "RIGHT", "sourceFieldName": "category", "outputFieldName": "productCategory"}
+      ],
+      "materialization": {
+        "storeName": "final-enriched-orders-store",
+        "retentionMs": -1,
+        "cachingEnabled": true,
+        "loggingEnabled": true
+      }
+    }
+  ],
+
+  "outputTopic": {
+    "enabled": true,
+    "name": "final-enriched-orders-output",
+    "retentionMs": 604800000,
+    "partitions": 1,
+    "replicationFactor": 1
+  }
+}

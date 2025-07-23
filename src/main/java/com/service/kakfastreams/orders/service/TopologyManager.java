@@ -16,7 +16,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-@Service
+//@Service
 @Slf4j
 public class TopologyManager {
 
@@ -33,7 +33,7 @@ public class TopologyManager {
     // For this example, we'll load from resources/config/
     private static final String AGGREGATION_CONFIG_LOCATION = "classpath:config/*";
 
-    @PostConstruct
+//    @PostConstruct
     public void buildAllTopologies() {
         log.info("Loading aggregation definitions...");
         List<AggregationDefinition> definitions = loadAggregationDefinitions();
