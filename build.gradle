@@ -11,7 +11,7 @@ plugins {
     id 'org.springframework.boot' version '3.5.0' apply false
 }
 
-group = 'com.traveloka.eci.kakfastreams'
+group = 'com.kakfastreams.service'
 version = '1.0-SNAPSHOT'
 
 java {
@@ -50,8 +50,7 @@ shadowJar {
 
 
 dependencies {
-//    implementation 'com.traveloka.common.kafkastreams:1.0.0-SNAPSHOT'
-    implementation('com.traveloka.bei.kafkastreams.common:kafka-streams-common:1.0.0-SNAPSHOT')
+    implementation 'com.kafkastreams.common:kafka-streams-common:1.0.0-SNAPSHOT'
     implementation 'software.amazon.msk:aws-msk-iam-auth:2.2.0'
 
     // Spring Boot Starter for running the application

@@ -1,4 +1,6 @@
-Build ECR Image for the project
+
+
+## Build ECR Image for the project
 ```commandline
 
 AWS_REGION=ap-southeast-1
@@ -14,7 +16,7 @@ docker push $ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$REPO_NAME:order-kafka
 
 ```
 
-Define ECS Task Definition
+## Define ECS Task Definition
 ```json
 {
   "family": "kafka-streams-task",
@@ -93,3 +95,16 @@ Use above json to register the task definition with AWS ECS.
 aws ecs register-task-definition --cli-input-json file:///Users/<machine-user>/ecs/task_definition.json
 ```
 
+
+Run the application using vCPU and Memory defined in the task definition.
+```commandline
+
+./gradlew clean shadowJar 
+
+cp build/libs/stream-app.jar ./
+
+docker run --rm \
+  --cpus=2 --memory=4g \
+  -v "$PWD":/app -w /app \
+  openjdk:17 \
+  java -Xmx4g -cp stream-app.jar com.service.kakfastreams.orders.PaymentOrderReport

@@ -2,7 +2,6 @@ package com.service.kakfastreams.orders;
 
 import com.service.kakfastreams.orders.utils.OrderTimestampExtractor;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
-import org.apache.kafka.common.config.SaslConfigs;
 import org.apache.kafka.common.serialization.Serde;
 import org.apache.kafka.common.serialization.Serdes;
 import org.apache.kafka.common.utils.Bytes;
@@ -21,9 +20,11 @@ import org.rocksdb.Options;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.Properties;
-
+import java.util.concurrent.atomic.AtomicLong;
 
 
 
@@ -37,7 +38,8 @@ public class PaymentOrderReport {
     private static final String FINAL_ORDER_PAYMENT_OUTER_REPORT_TOPIC = "payment-order-report";
     private static final Integer WINDOW_SIZE_MINUTES = Integer.parseInt(System.getenv().getOrDefault("WINDOW_SIZE_MINUTE", "1")); // 1 minute window
     private static final Integer WINDOW_GRACE_MINUTES = Integer.parseInt(System.getenv().getOrDefault("WINDOW_GRACE_MINUTE", "1")); // 30 seconds grace period
-
+    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    AtomicLong counter = new AtomicLong();
 
     private static Properties getProperties() {
         Properties props = new Properties();
@@ -45,6 +47,7 @@ public class PaymentOrderReport {
         props.put(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG, System.getenv().getOrDefault("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092"));
         props.put(StreamsConfig.DEFAULT_KEY_SERDE_CLASS_CONFIG, Serdes.String().getClass().getName());
         props.put(StreamsConfig.DEFAULT_VALUE_SERDE_CLASS_CONFIG, PaymentOrderReport.JsonSerde.class.getName());
+//        props.put(StreamsConfig.PROCESSING_GUARANTEE_CONFIG, StreamsConfig.EXACTLY_ONCE_V2);
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
 //        props.put(StreamsConfig.COMMIT_INTERVAL_MS_CONFIG, 100);
 //        props.put(StreamsConfig.NUM_STREAM_THREADS_CONFIG, 3);
@@ -57,12 +60,13 @@ public class PaymentOrderReport {
         // Configure RocksDB to use CustomRocksDBConfigSetter for compression
         props.put(StreamsConfig.ROCKSDB_CONFIG_SETTER_CLASS_CONFIG, CustomRocksDBConfigSetter.class.getName());
 
+        props.put("max.poll.records", "5000");  // Default is 500; increase/decrease as needed
 
 
-        props.put(StreamsConfig.SECURITY_PROTOCOL_CONFIG, "SASL_SSL");
-        props.put(SaslConfigs.SASL_MECHANISM, "AWS_MSK_IAM");
-        props.put(SaslConfigs.SASL_JAAS_CONFIG, "software.amazon.msk.auth.iam.IAMLoginModule required;");
-        props.put(SaslConfigs.SASL_CLIENT_CALLBACK_HANDLER_CLASS, "software.amazon.msk.auth.iam.IAMClientCallbackHandler");
+//        props.put(StreamsConfig.SECURITY_PROTOCOL_CONFIG, "SASL_SSL");
+//        props.put(SaslConfigs.SASL_MECHANISM, "AWS_MSK_IAM");
+//        props.put(SaslConfigs.SASL_JAAS_CONFIG, "software.amazon.msk.auth.iam.IAMLoginModule required;");
+//        props.put(SaslConfigs.SASL_CLIENT_CALLBACK_HANDLER_CLASS, "software.amazon.msk.auth.iam.IAMClientCallbackHandler");
 
         return props;
     }
@@ -179,6 +183,7 @@ public class PaymentOrderReport {
                 .outerJoin(
                         paymentKTable,
                         (enrichedOrder, latestPayment) -> {
+
                             ObjectNode finalReport = mapper.createObjectNode();
                             if(enrichedOrder == null) {
                                 enrichedOrder = mapper.createObjectNode();
@@ -220,15 +225,19 @@ public class PaymentOrderReport {
                         latestPaymentId = finalReport.get("latestPaymentInfo").has("paymentId") ? finalReport.get("latestPaymentInfo").get("paymentId").asText() : "N/A";
                         latestPaymentAmount = finalReport.get("latestPaymentInfo").has("amount") ? finalReport.get("latestPaymentInfo").get("amount").asDouble() : 0.0;
                     }
+                    long current = counter.incrementAndGet();
+                    if (current % 1000 == 0) { // every 1000 records
+                        System.out.println("Processed at: " + LocalDateTime.now().format(formatter));
+                        System.out.println("Processed " + current + " records so far.");
+                    }
 
-
-                    System.out.println("FINAL REPORT EMITTED for Order ID: " + orderId +
-                            ", Order TS: " + orderTimestampStr +
-                            ", Current Status: " + currentStatus +
-                            ", Has Payment: " + hasPayment +
-                            ", Latest Payment ID: " + latestPaymentId +
-                            ", Latest Payment Amount: " + String.format("%.2f", latestPaymentAmount) +
-                            ", Last Report Update TS: " + Instant.ofEpochMilli(finalReport.get("lastReportUpdateTimestamp").asLong()));
+//                    System.out.println("FINAL REPORT EMITTED for Order ID: " + orderId +
+//                            ", Order TS: " + orderTimestampStr +
+//                            ", Current Status: " + currentStatus +
+//                            ", Has Payment: " + hasPayment +
+//                            ", Latest Payment ID: " + latestPaymentId +
+//                            ", Latest Payment Amount: " + String.format("%.2f", latestPaymentAmount) +
+//                            ", Last Report Update TS: " + Instant.ofEpochMilli(finalReport.get("lastReportUpdateTimestamp").asLong()));
                 })
                 .to(FINAL_ORDER_PAYMENT_OUTER_REPORT_TOPIC, Produced.<String, ObjectNode>with(stringSerde, objectNodeSerde));
 
